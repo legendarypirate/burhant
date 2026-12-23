@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cold-start splash shown until the Flutter UI is ready. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app is light-only, so the splash stays white in dark mode too. -->
+    <item android:drawable="@android:color/white" />
+
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/launch_image" />
+    </item>
+</layer-list>

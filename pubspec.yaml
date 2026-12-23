@@ -1,0 +1,60 @@
+name: burhant
+description: "Бурхант — ажилтны хүний нөөцийн апп."
+publish_to: 'none'
+
+version: 1.0.10+10
+
+environment:
+  sdk: ^3.10.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # Networking + session storage
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+
+  # Attendance geofencing
+  geolocator: ^13.0.2
+
+  # Profile photo upload
+  image_picker: ^1.1.2
+
+  # Mongolian date/time formatting
+  intl: ^0.19.0
+
+  # Typography
+  google_fonts: ^6.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+  # Generates the Android/iOS launcher icons from assets/icon/
+  flutter_launcher_icons: ^0.14.3
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/logo.png
+
+# Regenerate after changing the source images:
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/icon/launcher.png
+  remove_alpha_ios: true
+
+  android: true
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: assets/icon/launcher_foreground.png
+
+  ios: true
+
+  web:
+    generate: true
+    background_color: "#FFFFFF"
+    theme_color: "#00492E"
