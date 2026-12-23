@@ -30,10 +30,14 @@ class AppBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(text, maxLines: 1),
+    // End padding keeps long titles off the screen edge.
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: AppTheme.gutter),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(text, maxLines: 1),
+      ),
     );
   }
 }

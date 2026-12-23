@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:burhant/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
-    show RenderAbstractViewport, RenderRepaintBoundary;
+    show RenderAbstractViewport, RenderRepaintBoundary, debugDisableShadows;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Screen sizes every layout test runs at. All have a 47 px status bar and a
@@ -163,15 +163,18 @@ Future<void> expectScrollEndClearsHomeBar(WidgetTester tester) async {
 /// Grows the test window until the first scroll view shows all its content,
 /// for full-height renders.
 Future<void> expandToFullHeight(WidgetTester tester) async {
-  for (var i = 0; i < 6; i += 1) {
+  // Grow in small steps: a lazy list only knows its exact length once every
+  // child is built, and a single big jump can overshoot into blank space.
+  for (var i = 0; i < 40; i += 1) {
     final scrollable = find.byType(Scrollable).first;
     final extent = tester
         .state<ScrollableState>(scrollable)
         .position
         .maxScrollExtent;
     if (extent <= 0.5) return;
+    final step = extent < 200 ? extent : 200.0;
     final size = tester.view.physicalSize;
-    tester.view.physicalSize = Size(size.width, size.height + extent);
+    tester.view.physicalSize = Size(size.width, size.height + step);
     await tester.pump();
   }
 }
@@ -179,6 +182,13 @@ Future<void> expandToFullHeight(WidgetTester tester) async {
 /// Writes the current frame to `$SCREENSHOT_DIR/<name>.png` (1 px = 1 dp).
 Future<void> saveScreenshot(WidgetTester tester, String name) async {
   if (screenshotDir.isEmpty) return;
+  // Tests draw shadows as solid black outlines by default; renders should
+  // look like the app.
+  debugDisableShadows = false;
+  addTearDown(() => debugDisableShadows = true);
+  for (final element in find.byType(Material).evaluate()) {
+    element.renderObject?.markNeedsPaint();
+  }
   // Decode every asset image first, otherwise the frame shows blanks.
   await tester.runAsync(() async {
     for (final element in find.byType(Image).evaluate()) {
