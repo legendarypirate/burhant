@@ -63,7 +63,7 @@ Dev fixtures (`cd server && npm run db:seed-hr`):
 
 ## Лого, апп icon
 
-Брэндийн лого `assets/burhantlogo.jpg` (эх файл). Түүнээс дараах файлууд
+Брэндийн лого `assets/nandinlogo.png` (эх файл). Түүнээс дараах файлууд
 гаргаж авсан:
 
 | Файл | Хэрэглээ |
@@ -77,10 +77,11 @@ Dev fixtures (`cd server && npm run db:seed-hr`):
 Эх логог сольсон бол icon-уудыг дахин гаргана:
 
 ```bash
-flutter pub run flutter_launcher_icons
+dart run flutter_launcher_icons
 ```
 
-Брэндийн өнгө (`AppTheme.brand` = `#00492E`) нь логоны ногооноос авсан.
+Брэндийн өнгө `AppTheme.brand` = `#7A0C0E` (бараан улаан). Лого өөрийн
+тод улаанаа хадгална — товч, дэвсгэрт логоны улааныг хэрэглэхгүй.
 
 ## Бүтэц
 

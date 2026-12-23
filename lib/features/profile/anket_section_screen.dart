@@ -203,98 +203,95 @@ class _AnketSectionScreenState extends State<AnketSectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final missing = _config.required && _config.entries.isEmpty;
+
     return Scaffold(
-      appBar: AppBar(title: Text(_config.title)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy ? null : _add,
-        backgroundColor: AppTheme.brand,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Нэмэх'),
-      ),
+      appBar: AppBar(title: AppBarTitle(_config.title)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.gutter,
+          4,
+          AppTheme.gutter,
+          24,
+        ),
         children: [
-            if (_config.required && _config.entries.isEmpty) ...[
+          if (missing) ...[
+            const NoticePanel(
+              tone: NoticeTone.warning,
+              icon: Icons.error_outline_rounded,
+              lines: [
+                'Анкет бүрэн болохын тулд энэ хэсэгт хамгийн багадаа '
+                    'нэг бүртгэл шаардлагатай.',
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          if (_config.entries.isEmpty)
+            EmptyState(message: 'Бүртгэл байхгүй байна', icon: _config.icon)
+          else
+            for (final entry in _config.entries)
               Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppTheme.warning.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: AppTheme.border)),
                 ),
-                child: const Text(
-                  'Анкет бүрэн болохын тулд энэ хэсэгт хамгийн багадаа '
-                  'нэг бүртгэл шаардлагатай.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.warning),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.title.isEmpty ? '—' : entry.title,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              height: 22 / 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (entry.subtitle.isNotEmpty)
+                            Text(
+                              entry.subtitle,
+                              style: const TextStyle(
+                                color: AppTheme.textMuted,
+                                fontSize: 15,
+                                height: 20 / 15,
+                              ),
+                            ),
+                          if (entry.trailing.isNotEmpty)
+                            Text(
+                              entry.trailing,
+                              style: const TextStyle(
+                                color: AppTheme.textMuted,
+                                fontSize: 14,
+                                height: 20 / 14,
+                                fontFeatures: AppTheme.tabular,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Устгах',
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppTheme.danger,
+                      ),
+                      onPressed: _busy ? null : () => _delete(entry),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-            ],
-
-            if (_config.entries.isEmpty)
-              EmptyState(
-                message: 'Бүртгэл байхгүй байна',
-                icon: _config.icon,
-              )
-            else
-              for (final entry in _config.entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-                    decoration: AppTheme.cardDecoration(),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                entry.title.isEmpty ? '—' : entry.title,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (entry.subtitle.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    entry.subtitle,
-                                    style: const TextStyle(
-                                      color: AppTheme.textMuted,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              if (entry.trailing.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    entry.trailing,
-                                    style: const TextStyle(
-                                      color: AppTheme.textMuted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Устгах',
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            color: AppTheme.danger,
-                            size: 20,
-                          ),
-                          onPressed: _busy ? null : () => _delete(entry),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
         ],
+      ),
+      bottomNavigationBar: BottomActionBar(
+        child: PrimaryButton(
+          label: 'Нэмэх',
+          icon: Icons.add_rounded,
+          loading: _busy,
+          onPressed: _add,
+        ),
       ),
     );
   }
@@ -358,10 +355,11 @@ class _AnketEntrySheetState extends State<_AnketEntrySheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        left: AppTheme.gutter,
+        right: AppTheme.gutter,
+        bottom: MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.paddingOf(context).bottom +
+            16,
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -372,53 +370,55 @@ class _AnketEntrySheetState extends State<_AnketEntrySheet> {
               Text(
                 '${widget.config.title} нэмэх',
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 20,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 16),
 
               for (final field in widget.config.fields) ...[
-                TextFormField(
-                  controller: _controllers[field.key],
-                  readOnly: field.kind == AnketFieldKind.date,
-                  onTap: field.kind == AnketFieldKind.date
-                      ? () => _pickDate(field)
-                      : null,
-                  keyboardType: switch (field.kind) {
-                    AnketFieldKind.number => TextInputType.number,
-                    AnketFieldKind.phone => TextInputType.phone,
-                    _ => TextInputType.text,
-                  },
-                  inputFormatters: switch (field.kind) {
-                    AnketFieldKind.number => [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(4),
-                      ],
-                    AnketFieldKind.phone => [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(8),
-                      ],
-                    _ => null,
-                  },
-                  decoration: InputDecoration(
-                    labelText: field.required
-                        ? '${field.label} *'
-                        : field.label,
-                    suffixIcon: field.kind == AnketFieldKind.date
-                        ? const Icon(Icons.event_outlined, size: 20)
+                LabeledField(
+                  label: field.label,
+                  required: field.required,
+                  child: TextFormField(
+                    controller: _controllers[field.key],
+                    readOnly: field.kind == AnketFieldKind.date,
+                    onTap: field.kind == AnketFieldKind.date
+                        ? () => _pickDate(field)
+                        : null,
+                    keyboardType: switch (field.kind) {
+                      AnketFieldKind.number => TextInputType.number,
+                      AnketFieldKind.phone => TextInputType.phone,
+                      _ => TextInputType.text,
+                    },
+                    inputFormatters: switch (field.kind) {
+                      AnketFieldKind.number => [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(4),
+                        ],
+                      AnketFieldKind.phone => [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(8),
+                        ],
+                      _ => null,
+                    },
+                    style: const TextStyle(fontSize: 16),
+                    decoration: InputDecoration(
+                      suffixIcon: field.kind == AnketFieldKind.date
+                          ? const Icon(Icons.event_outlined, size: 22)
+                          : null,
+                    ),
+                    validator: (value) => field.required &&
+                            (value?.trim().isEmpty ?? true)
+                        ? '${field.label} шаардлагатай'
                         : null,
                   ),
-                  validator: (value) => field.required &&
-                          (value?.trim().isEmpty ?? true)
-                      ? '${field.label} шаардлагатай'
-                      : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
               ],
 
               const SizedBox(height: 4),
-              FilledButton(onPressed: _submit, child: const Text('Хадгалах')),
+              PrimaryButton(label: 'Хадгалах', onPressed: _submit),
             ],
           ),
         ),

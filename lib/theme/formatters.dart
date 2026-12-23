@@ -77,6 +77,32 @@ const List<String> weekdayLabels = [
   'Ня',
 ];
 
+const List<String> weekdayFullLabels = [
+  'Даваа',
+  'Мягмар',
+  'Лхагва',
+  'Пүрэв',
+  'Баасан',
+  'Бямба',
+  'Ням',
+];
+
+/// "12-р сарын 23, Лхагва, 14:51" for an instant, in Ulaanbaatar time.
+String formatLongDateTime(DateTime instant) {
+  final local = toLocalUb(instant);
+  return '${local.month}-р сарын ${local.day}, '
+      '${weekdayFullLabels[local.weekday - 1]}, '
+      '${formatClock(local.hour, local.minute)}';
+}
+
+/// Shows only the last four digits of an account number: "•••• 1234".
+String maskAccountNumber(String number) {
+  final digits = number.trim();
+  if (digits.isEmpty) return '';
+  if (digits.length <= 4) return digits;
+  return '•••• ${digits.substring(digits.length - 4)}';
+}
+
 String weekdayOf(String workDate) {
   final parts = workDate.split('-').map(int.parse).toList();
   final date = DateTime.utc(parts[0], parts[1], parts[2]);

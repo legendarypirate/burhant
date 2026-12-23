@@ -57,7 +57,7 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     switch (_destination) {
       case _Destination.loading:
-        return const _SplashScreen();
+        return const SplashScreen();
       case _Destination.login:
         return LoginScreen(onSignedIn: _resolve);
       case _Destination.changePassword:
@@ -68,39 +68,32 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
-class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
+/// White screen with the logo and a brand spinner while the session resolves.
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppLogo(height: 96),
-            SizedBox(height: 20),
-            Text(
-              'БУРХАНТ',
-              style: TextStyle(
-                color: AppTheme.brand,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 4,
-              ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // 230 on a 844-high screen, smaller on short ones.
+          final logoHeight = (constraints.maxHeight * 0.27).clamp(140.0, 230.0);
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppLogo(height: logoHeight),
+                const SizedBox(height: 40),
+                Semantics(
+                  label: 'Ачаалж байна',
+                  child: const BrandSpinner(size: 28),
+                ),
+              ],
             ),
-            SizedBox(height: 28),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                color: AppTheme.brand,
-                strokeWidth: 2.5,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

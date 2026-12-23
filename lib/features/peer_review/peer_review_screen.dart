@@ -425,7 +425,7 @@ class _ScoreStars extends StatelessWidget {
           Icon(
             i <= score ? Icons.star : Icons.star_border,
             size: 15,
-            color: AppTheme.accent,
+            color: AppTheme.brand,
           ),
       ],
     );
@@ -500,7 +500,7 @@ class _RatingSheetState extends State<_RatingSheet> {
                     icon: Icon(
                       i <= _score ? Icons.star : Icons.star_border,
                       size: 34,
-                      color: AppTheme.accent,
+                      color: AppTheme.brand,
                     ),
                   ),
               ],

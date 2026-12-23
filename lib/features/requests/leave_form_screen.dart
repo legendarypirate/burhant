@@ -171,214 +171,178 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Чөлөө хүсэх')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_error != null) ...[
-              ErrorNotice(message: _error!),
-              const SizedBox(height: 16),
-            ],
+      appBar: AppBar(title: const AppBarTitle('Чөлөө хүсэх')),
+      // Scrolls to the screen edge; the home-bar space is in the padding.
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppTheme.gutter,
+          8,
+          AppTheme.gutter,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
 
-            SectionCard(
-              title: 'Төрөл',
-              child: Column(
-                children: [
-                  for (final type in _leaveTypes)
-                    _OptionTile(
-                      label: type.$2,
-                      selected: _leaveType == type.$1,
+          SectionCard(
+            title: 'Төрөл',
+            child: Column(
+              children: [
+                for (final type in _leaveTypes)
+                  OptionRow(
+                    label: type.$2,
+                    selected: _leaveType == type.$1,
+                    onTap: () {
+                      setState(() => _leaveType = type.$1);
+                      _schedulePreview();
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          SectionCard(
+            title: 'Хугацаа',
+            child: Column(
+              children: [
+                PickerRow(
+                  label: 'Эхлэх огноо',
+                  value: _startDate,
+                  icon: Icons.event_outlined,
+                  onTap: () => _pickDate(isStart: true),
+                ),
+                const Divider(),
+                PickerRow(
+                  label: 'Дуусах огноо',
+                  value: _endDate,
+                  icon: Icons.event_available_outlined,
+                  onTap: () => _pickDate(isStart: false),
+                ),
+                if (_singleDay) ...[
+                  const Divider(),
+                  MergeSemantics(
+                    child: InkWell(
                       onTap: () {
-                        setState(() => _leaveType = type.$1);
+                        setState(() => _hourly = !_hourly);
                         _schedulePreview();
                       },
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            SectionCard(
-              title: 'Хугацаа',
-              child: Column(
-                children: [
-                  _PickerTile(
-                    label: 'Эхлэх огноо',
-                    value: _startDate,
-                    icon: Icons.event_outlined,
-                    onTap: () => _pickDate(isStart: true),
-                  ),
-                  const Divider(height: 1),
-                  _PickerTile(
-                    label: 'Дуусах огноо',
-                    value: _endDate,
-                    icon: Icons.event_available_outlined,
-                    onTap: () => _pickDate(isStart: false),
-                  ),
-                  if (_singleDay) ...[
-                    const Divider(height: 1),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Цагийн чөлөө',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      subtitle: const Text(
-                        'Өдрийн зарим хугацаанд',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      trailing: Switch(
-                        value: _hourly,
-                        onChanged: (value) {
-                          setState(() => _hourly = value);
-                          _schedulePreview();
-                        },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 64),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Цагийн чөлөө',
+                                    style: TextStyle(fontSize: 16),
+                                  ),
+                                  Text(
+                                    'Өдрийн зарим хугацаанд',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: AppTheme.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: _hourly,
+                              onChanged: (value) {
+                                setState(() => _hourly = value);
+                                _schedulePreview();
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    if (_hourly) ...[
-                      _PickerTile(
-                        label: 'Эхлэх цаг',
-                        value: formatClock(_startTime.hour, _startTime.minute),
-                        icon: Icons.schedule_outlined,
-                        onTap: () => _pickTime(isStart: true),
-                      ),
-                      const Divider(height: 1),
-                      _PickerTile(
-                        label: 'Дуусах цаг',
-                        value: formatClock(_endTime.hour, _endTime.minute),
-                        icon: Icons.schedule_outlined,
-                        onTap: () => _pickTime(isStart: false),
-                      ),
-                    ],
+                  ),
+                  if (_hourly) ...[
+                    const Divider(),
+                    PickerRow(
+                      label: 'Эхлэх цаг',
+                      value: formatClock(_startTime.hour, _startTime.minute),
+                      icon: Icons.schedule_outlined,
+                      onTap: () => _pickTime(isStart: true),
+                    ),
+                    const Divider(),
+                    PickerRow(
+                      label: 'Дуусах цаг',
+                      value: formatClock(_endTime.hour, _endTime.minute),
+                      icon: Icons.schedule_outlined,
+                      onTap: () => _pickTime(isStart: false),
+                    ),
                   ],
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 16),
+          ),
+          const SizedBox(height: 16),
 
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.info.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(AppTheme.radius),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.timelapse_outlined,
-                    size: 18,
-                    color: AppTheme.info,
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Тооцоолсон чөлөөний цаг',
-                      style: TextStyle(fontSize: 13, color: AppTheme.info),
-                    ),
-                  ),
-                  Text(
-                    _previewHours == null ? '—' : formatHours(_previewHours),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.info,
-                    ),
-                  ),
-                ],
-              ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            decoration: BoxDecoration(
+              color: AppTheme.info.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(AppTheme.radiusNotice),
             ),
-            const SizedBox(height: 16),
-
-            SectionCard(
-              title: 'Шалтгаан',
-              child: TextField(
-                controller: _reasonController,
-                maxLines: 4,
-                maxLength: 500,
-                decoration: const InputDecoration(
-                  hintText: 'Чөлөө хүсэх шалтгаанаа бичнэ үү',
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.timelapse_outlined,
+                  size: 20,
+                  color: AppTheme.info,
                 ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Тооцоолсон чөлөөний цаг',
+                    style: TextStyle(fontSize: 15, color: AppTheme.info),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _previewHours == null ? '—' : formatHours(_previewHours),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.info,
+                    fontFeatures: AppTheme.tabular,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          LabeledField(
+            label: 'Шалтгаан',
+            child: TextField(
+              controller: _reasonController,
+              maxLines: 4,
+              maxLength: 500,
+              style: const TextStyle(fontSize: 16),
+              decoration: const InputDecoration(
+                hintText: 'Чөлөө хүсэх шалтгаанаа бичнэ үү',
               ),
             ),
-            const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 16),
 
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ),
-                    )
-                  : const Text('Хүсэлт илгээх'),
-            ),
+          // Shown next to the button the user just pressed.
+          if (_error != null) ...[
+            ErrorNotice(message: _error!),
+            const SizedBox(height: 16),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionTile extends StatelessWidget {
-  const _OptionTile({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      leading: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_off,
-        color: selected ? AppTheme.brand : AppTheme.textMuted,
-        size: 20,
-      ),
-      title: Text(
-        label,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-        ),
-      ),
-    );
-  }
-}
-
-class _PickerTile extends StatelessWidget {
-  const _PickerTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, size: 20, color: AppTheme.brand),
-      title: Text(label, style: const TextStyle(fontSize: 14)),
-      trailing: Text(
-        value,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          PrimaryButton(
+            label: 'Хүсэлт илгээх',
+            loading: _submitting,
+            onPressed: _submit,
+          ),
+        ],
       ),
     );
   }

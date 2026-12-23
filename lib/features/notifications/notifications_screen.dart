@@ -194,40 +194,16 @@ class _NotificationBellState extends State<NotificationBell> {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: 'Мэдэгдэл',
+      tooltip: _unread > 0 ? 'Мэдэгдэл, $_unread шинэ' : 'Мэдэгдэл',
       onPressed: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const NotificationsScreen()),
         );
         _refresh();
       },
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.notifications_none),
-          if (_unread > 0)
-            Positioned(
-              right: -2,
-              top: -2,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                constraints: const BoxConstraints(minWidth: 16),
-                decoration: BoxDecoration(
-                  color: AppTheme.danger,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  _unread > 9 ? '9+' : '$_unread',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-        ],
+      icon: UnreadBadge(
+        count: _unread,
+        child: const Icon(Icons.notifications_none_rounded),
       ),
     );
   }

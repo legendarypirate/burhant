@@ -85,16 +85,22 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
         .length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ирцийн түүх')),
+      appBar: AppBar(title: const AppBarTitle('Ирцийн түүх')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            AppTheme.gutter,
+            8,
+            AppTheme.gutter,
+            28 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left),
+                  tooltip: 'Өмнөх сар',
+                  icon: const Icon(Icons.chevron_left_rounded),
                   onPressed: () => _shift(-1),
                 ),
                 Expanded(
@@ -102,79 +108,77 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                     monthLabel(_month),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right),
+                  tooltip: 'Дараах сар',
+                  icon: const Icon(Icons.chevron_right_rounded),
                   onPressed: isCurrentMonth ? null : () => _shift(1),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
 
-            Row(
-              children: [
-                Expanded(
-                  child: _StatTile(
-                    label: 'Ирсэн өдөр',
-                    value: '$presentDays',
-                    color: AppTheme.success,
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      label: 'Ирсэн өдөр',
+                      value: '$presentDays',
+                      color: AppTheme.success,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatTile(
-                    label: 'Ажилласан',
-                    value: formatMinutes(workedMinutes),
-                    color: AppTheme.brand,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      label: 'Ажилласан',
+                      value: formatMinutes(workedMinutes),
+                      color: AppTheme.brand,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatTile(
-                    label: 'Хоцорсон',
-                    value: formatMinutes(lateMinutes),
-                    color: AppTheme.warning,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      label: 'Хоцорсон',
+                      value: formatMinutes(lateMinutes),
+                      color: AppTheme.warning,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 26),
 
             if (_loading)
               const LoadingView()
             else if (_error != null)
               ErrorNotice(message: _error!, onRetry: _load)
-            else
-              SectionCard(
-                title: 'Өдрүүд',
-                child: _records.isEmpty
-                    ? const EmptyState(
-                        message: 'Энэ сард бүртгэл байхгүй байна',
-                        icon: Icons.event_busy_outlined,
-                      )
-                    : Column(
-                        children: [
-                          for (final record in _records)
-                            AttendanceRow(
-                              record: record,
-                              onCorrect: () async {
-                                final created =
-                                    await Navigator.of(context).push<bool>(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        CorrectionFormScreen(record: record),
-                                  ),
-                                );
-                                if (created == true) _load();
-                              },
-                            ),
-                        ],
-                      ),
-              ),
+            else ...[
+              const SectionHeader(title: 'Өдрүүд'),
+              if (_records.isEmpty)
+                const EmptyState(
+                  message: 'Энэ сард бүртгэл байхгүй байна',
+                  icon: Icons.event_busy_outlined,
+                )
+              else
+                for (final record in _records)
+                  AttendanceRow(
+                    record: record,
+                    onCorrect: () async {
+                      final created = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => CorrectionFormScreen(record: record),
+                        ),
+                      );
+                      if (created == true) _load();
+                    },
+                  ),
+            ],
           ],
         ),
       ),
@@ -196,23 +200,29 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       decoration: AppTheme.cardDecoration(),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                color: color,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                fontFeatures: AppTheme.tabular,
+              ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
           ),
         ],
       ),

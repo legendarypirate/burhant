@@ -30,5 +30,19 @@ void main() {
     test('labels weekdays from a work date', () {
       expect(weekdayOf('2026-03-04'), 'Лх');
     });
+
+    test('writes the long header date in Ulaanbaatar time', () {
+      // 06:51 UTC = 14:51 in Ulaanbaatar, a Wednesday.
+      expect(
+        formatLongDateTime(DateTime.utc(2026, 12, 23, 6, 51)),
+        '12-р сарын 23, Лхагва, 14:51',
+      );
+    });
+
+    test('masks all but the last four account digits', () {
+      expect(maskAccountNumber('5012345678'), '•••• 5678');
+      expect(maskAccountNumber(''), '');
+      expect(maskAccountNumber('123'), '123');
+    });
   });
 }

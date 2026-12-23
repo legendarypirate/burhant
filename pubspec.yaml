@@ -41,6 +41,25 @@ flutter:
 
   assets:
     - assets/logo.png
+    # Golos Text (OFL, see assets/google_fonts/OFL.txt). Official Google
+    # Fonts static files, named the way google_fonts expects.
+    - assets/google_fonts/
+
+  # The same files as one family, so every fontWeight maps to its real file
+  # (google_fonts registers one family per weight, which fakes bold weights).
+  fonts:
+    - family: GolosText
+      fonts:
+        - asset: assets/google_fonts/GolosText-Regular.ttf
+          weight: 400
+        - asset: assets/google_fonts/GolosText-Medium.ttf
+          weight: 500
+        - asset: assets/google_fonts/GolosText-SemiBold.ttf
+          weight: 600
+        - asset: assets/google_fonts/GolosText-Bold.ttf
+          weight: 700
+        - asset: assets/google_fonts/GolosText-ExtraBold.ttf
+          weight: 800
 
 # Regenerate after changing the source images:
 #   dart run flutter_launcher_icons
@@ -57,4 +76,4 @@ flutter_launcher_icons:
   web:
     generate: true
     background_color: "#FFFFFF"
-    theme_color: "#00492E"
+    theme_color: "#7A0C0E"

@@ -166,168 +166,117 @@ class _CorrectionFormScreenState extends State<CorrectionFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final checkOutLabel = _checkoutIsNextDay
+        ? '${formatClock(_checkOutTime.hour, _checkOutTime.minute)} (+1 өдөр)'
+        : formatClock(_checkOutTime.hour, _checkOutTime.minute);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Цаг залруулах')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_error != null) ...[
-              ErrorNotice(message: _error!),
-              const SizedBox(height: 16),
-            ],
+      appBar: AppBar(title: const AppBarTitle('Цаг залруулах')),
+      // Scrolls to the screen edge; the home-bar space is in the padding.
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppTheme.gutter,
+          8,
+          AppTheme.gutter,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
 
-            SectionCard(
-              title: 'Өдөр',
-              child: ListTile(
-                onTap: _pickDate,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.event_outlined,
-                  size: 20,
-                  color: AppTheme.brand,
-                ),
-                title: Text(
-                  '$_workDate · ${weekdayOf(_workDate)} гараг',
-                  style: const TextStyle(fontSize: 14),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-              ),
+          SectionCard(
+            title: 'Өдөр',
+            child: PickerRow(
+              label: '$_workDate · ${weekdayOf(_workDate)} гараг',
+              value: '',
+              icon: Icons.event_outlined,
+              onTap: _pickDate,
             ),
-            const SizedBox(height: 16),
+          ),
+          const SizedBox(height: 16),
 
-            SectionCard(
-              title: 'Юуг залруулах',
-              child: Column(
-                children: [
-                  for (final type in _correctionTypes)
-                    ListTile(
-                      onTap: () => setState(() => _correctionType = type.$1),
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      leading: Icon(
-                        _correctionType == type.$1
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
-                        size: 20,
-                        color: _correctionType == type.$1
-                            ? AppTheme.brand
-                            : AppTheme.textMuted,
-                      ),
-                      title: Text(
-                        type.$2,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: _correctionType == type.$1
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+          SectionCard(
+            title: 'Юуг залруулах',
+            child: Column(
+              children: [
+                for (final type in _correctionTypes)
+                  OptionRow(
+                    label: type.$2,
+                    selected: _correctionType == type.$1,
+                    onTap: () => setState(() => _correctionType = type.$1),
+                  ),
+              ],
             ),
-            const SizedBox(height: 16),
+          ),
+          const SizedBox(height: 16),
 
-            SectionCard(
-              title: 'Цаг',
-              child: Column(
-                children: [
-                  if (_needsCheckIn)
-                    ListTile(
-                      onTap: () => _pickTime(isCheckIn: true),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(
-                        Icons.login,
-                        size: 20,
-                        color: AppTheme.brand,
-                      ),
-                      title: const Text(
-                        'Ирсэн цаг',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      trailing: Text(
-                        formatClock(_checkInTime.hour, _checkInTime.minute),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+          SectionCard(
+            title: 'Цаг',
+            child: Column(
+              children: [
+                if (_needsCheckIn)
+                  PickerRow(
+                    label: 'Ирсэн цаг',
+                    value: formatClock(
+                      _checkInTime.hour,
+                      _checkInTime.minute,
                     ),
-                  if (_needsCheckIn && _needsCheckOut) const Divider(height: 1),
-                  if (_needsCheckOut)
-                    ListTile(
-                      onTap: () => _pickTime(isCheckIn: false),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(
-                        Icons.logout,
-                        size: 20,
-                        color: AppTheme.brand,
-                      ),
-                      title: const Text(
-                        'Явсан цаг',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      trailing: Text(
-                        _checkoutIsNextDay
-                            ? '${formatClock(_checkOutTime.hour, _checkOutTime.minute)} (+1 өдөр)'
-                            : formatClock(
-                                _checkOutTime.hour,
-                                _checkOutTime.minute,
-                              ),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                    icon: Icons.login_rounded,
+                    onTap: () => _pickTime(isCheckIn: true),
+                  ),
+                if (_needsCheckIn && _needsCheckOut) const Divider(),
+                if (_needsCheckOut)
+                  PickerRow(
+                    label: 'Явсан цаг',
+                    value: checkOutLabel,
+                    icon: Icons.logout_rounded,
+                    onTap: () => _pickTime(isCheckIn: false),
+                  ),
+              ],
             ),
-            if (_checkoutIsNextDay) ...[
-              const SizedBox(height: 8),
-              const Text(
+          ),
+          if (_checkoutIsNextDay) ...[
+            const SizedBox(height: 12),
+            const NoticePanel(
+              tone: NoticeTone.info,
+              icon: Icons.nights_stay_outlined,
+              lines: [
                 'Явсан цаг ирсэн цагаас өмнө тул маргаашийн өглөө '
-                '(+1 өдөр) гэж бүртгэнэ. Ирц нь сонгосон өдөрт хамаарна.',
-                style: TextStyle(color: AppTheme.textMuted, fontSize: 12),
-              ),
-            ],
-            const SizedBox(height: 16),
-
-            SectionCard(
-              title: 'Шалтгаан',
-              child: TextField(
-                controller: _reasonController,
-                maxLines: 4,
-                maxLength: 500,
-                decoration: const InputDecoration(
-                  hintText: 'Яагаад цаг бүртгэгдээгүйг тайлбарлана уу',
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Зөвхөн сүүлийн 14 хоногийн ирцийг залруулах боломжтой. '
-              'Хүсэлтийг хүний нөөц хянаж баталгаажуулна.',
-              style: TextStyle(color: AppTheme.textMuted, fontSize: 12),
-            ),
-            const SizedBox(height: 24),
-
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ),
-                    )
-                  : const Text('Хүсэлт илгээх'),
+                    '(+1 өдөр) гэж бүртгэнэ. Ирц нь сонгосон өдөрт хамаарна.',
+              ],
             ),
           ],
-        ),
+          const SizedBox(height: 20),
+
+          LabeledField(
+            label: 'Шалтгаан',
+            child: TextField(
+              controller: _reasonController,
+              maxLines: 4,
+              maxLength: 500,
+              style: const TextStyle(fontSize: 16),
+              decoration: const InputDecoration(
+                hintText: 'Яагаад цаг бүртгэгдээгүйг тайлбарлана уу',
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Зөвхөн сүүлийн 14 хоногийн ирцийг залруулах боломжтой. '
+            'Хүсэлтийг хүний нөөц хянаж баталгаажуулна.',
+            style: TextStyle(color: AppTheme.textMuted, fontSize: 14),
+          ),
+          const SizedBox(height: 20),
+
+          // Shown next to the button the user just pressed.
+          if (_error != null) ...[
+            ErrorNotice(message: _error!),
+            const SizedBox(height: 16),
+          ],
+          PrimaryButton(
+            label: 'Хүсэлт илгээх',
+            loading: _submitting,
+            onPressed: _submit,
+          ),
+        ],
       ),
     );
   }
