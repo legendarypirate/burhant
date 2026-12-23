@@ -12,6 +12,7 @@ import '../../theme/formatters.dart';
 import '../../widgets/app_widgets.dart';
 import '../notifications/notifications_screen.dart';
 import '../requests/correction_form_screen.dart';
+import 'attendance_hero.dart';
 import 'attendance_history_screen.dart';
 
 /// "Ирсэн / явсан цаг" — the punch clock plus a peek at recent days.
@@ -91,6 +92,8 @@ class _AttendanceTabState extends State<AttendanceTab> {
   }
 
   Future<void> _punch({required bool checkIn}) async {
+    // One request at a time: a second tap while punching is ignored.
+    if (_punching) return;
     setState(() => _punching = true);
 
     try {
@@ -137,242 +140,132 @@ class _AttendanceTabState extends State<AttendanceTab> {
     }
   }
 
+  void _openHistory() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const AttendanceHistoryScreen()));
+  }
+
+  Future<void> _openCorrection(AttendanceRecord record) async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => CorrectionFormScreen(record: record)),
+    );
+    if (created == true) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ирц'),
-        actions: [
-          IconButton(
-            tooltip: 'Ирцийн түүх',
-            icon: const Icon(Icons.calendar_month_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const AttendanceHistoryScreen(),
-              ),
-            ),
-          ),
-          const NotificationBell(),
-        ],
+    final firstName = SessionStore.instance.employee?.firstName ?? '';
+    final actions = [
+      IconButton(
+        tooltip: 'Ирцийн түүх',
+        icon: const Icon(Icons.calendar_today_outlined),
+        onPressed: _openHistory,
       ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_loading && _today == null)
-              const LoadingView()
-            else if (_error != null && _today == null)
-              ErrorNotice(message: _error!, onRetry: _load)
-            else if (_today != null) ...[
-              _ClockCard(
-                now: _now,
-                today: _today!,
-                punching: _punching,
-                onCheckIn: () => _punch(checkIn: true),
-                onCheckOut: () => _punch(checkIn: false),
-              ),
-              const SizedBox(height: 16),
-              if (!_today!.canRegister) ...[
-                _GateNotice(today: _today!),
-                const SizedBox(height: 16),
-              ],
-              _TodaySummary(today: _today!),
-              const SizedBox(height: 16),
-              _RecentDays(
-                records: _recent,
-                onSeeAll: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const AttendanceHistoryScreen(),
-                  ),
-                ),
-                onCorrect: (record) async {
-                  final created = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => CorrectionFormScreen(record: record),
+      const NotificationBell(),
+    ];
+
+    return Scaffold(
+      body: StatusBarScrim(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          edgeOffset: MediaQuery.paddingOf(context).top,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              if (_today != null)
+                AttendanceHero(
+                  firstName: firstName,
+                  now: _now,
+                  today: _today!,
+                  punching: _punching,
+                  onCheckIn: () => _punch(checkIn: true),
+                  onCheckOut: () => _punch(checkIn: false),
+                  actions: actions,
+                )
+              else
+                AttendancePanel(
+                  children: [
+                    AttendanceHeader(
+                      firstName: firstName,
+                      now: _now,
+                      actions: actions,
                     ),
-                  );
-                  if (created == true) _load();
-                },
-              ),
-              if (_offices.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _OfficeList(offices: _offices),
-              ],
+                    if (_loading)
+                      const LoadingView()
+                    else if (_error != null) ...[
+                      const SizedBox(height: 20),
+                      ErrorNotice(message: _error!, onRetry: _load),
+                    ],
+                  ],
+                ),
+              if (_today != null)
+                AttendanceBody(
+                  today: _today!,
+                  recent: _recent,
+                  offices: _offices,
+                  onSeeAll: _openHistory,
+                  onCorrect: _openCorrection,
+                ),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ClockCard extends StatelessWidget {
-  const _ClockCard({
-    required this.now,
+/// Everything under the white panel: gate notice, recent days, offices.
+class AttendanceBody extends StatelessWidget {
+  const AttendanceBody({
+    super.key,
     required this.today,
-    required this.punching,
-    required this.onCheckIn,
-    required this.onCheckOut,
+    required this.recent,
+    required this.offices,
+    required this.onSeeAll,
+    required this.onCorrect,
   });
 
-  final DateTime now;
   final TodayAttendance today;
-  final bool punching;
-  final VoidCallback onCheckIn;
-  final VoidCallback onCheckOut;
+  final List<AttendanceRecord> recent;
+  final List<OfficeLocation> offices;
+  final VoidCallback onSeeAll;
+  final void Function(AttendanceRecord) onCorrect;
 
   @override
   Widget build(BuildContext context) {
-    final record = today.attendance;
-    final checkedIn = record?.isCheckedIn ?? false;
-    final checkedOut = record?.isCheckedOut ?? false;
-    final locked = !today.canRegister;
-
-    final employee = SessionStore.instance.employee;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppTheme.brand, AppTheme.brandDark],
-        ),
-        borderRadius: BorderRadius.circular(AppTheme.radius),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.gutter,
+        24,
+        AppTheme.gutter,
+        28,
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Сайн байна уу, ${employee?.firstName ?? ''}',
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+          if (!today.canRegister) ...[
+            GateNotice(today: today),
+            const SizedBox(height: 26),
+          ],
+          _RecentDays(
+            records: recent,
+            onSeeAll: onSeeAll,
+            onCorrect: onCorrect,
           ),
-          const SizedBox(height: 12),
-          Text(
-            formatTime(now),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 46,
-              fontWeight: FontWeight.w800,
-              height: 1.1,
-            ),
-          ),
-          Text(
-            '${formatDayLabel(today.workDate)} · ${weekdayOf(today.workDate)} гараг',
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${today.shift.label} · ${today.shift.hoursLabel}',
-            style: const TextStyle(color: Colors.white60, fontSize: 12),
-          ),
-          const SizedBox(height: 20),
-
-          Row(
-            children: [
-              Expanded(
-                child: _PunchButton(
-                  label: 'Ирлээ',
-                  time: formatTime(record?.checkInAt),
-                  icon: Icons.login,
-                  done: checkedIn,
-                  busy: punching,
-                  onPressed: locked || checkedIn ? null : onCheckIn,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _PunchButton(
-                  label: 'Явлаа',
-                  time: formatTime(record?.checkOutAt),
-                  icon: Icons.logout,
-                  done: checkedOut,
-                  busy: punching,
-                  onPressed:
-                      locked || !checkedIn || checkedOut ? null : onCheckOut,
-                ),
-              ),
-            ],
-          ),
+          if (offices.isNotEmpty) ...[
+            const SizedBox(height: 26),
+            _OfficeList(offices: offices),
+          ],
         ],
-      ),
-    );
-  }
-}
-
-class _PunchButton extends StatelessWidget {
-  const _PunchButton({
-    required this.label,
-    required this.time,
-    required this.icon,
-    required this.done,
-    required this.busy,
-    required this.onPressed,
-  });
-
-  final String label;
-  final String time;
-  final IconData icon;
-  final bool done;
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null && !busy;
-
-    return Material(
-      color: done ? Colors.white24 : Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: enabled ? onPressed : null,
-        borderRadius: BorderRadius.circular(14),
-        child: Opacity(
-          opacity: enabled || done ? 1 : 0.5,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Column(
-              children: [
-                if (busy && enabled)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                else
-                  Icon(
-                    done ? Icons.check_circle : icon,
-                    color: done ? Colors.white : AppTheme.brand,
-                    size: 20,
-                  ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: done ? Colors.white : AppTheme.brand,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                Text(
-                  time,
-                  style: TextStyle(
-                    color: done ? Colors.white70 : AppTheme.textMuted,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
 }
 
 /// Attendance is locked until the anket is complete enough — explain why.
-class _GateNotice extends StatelessWidget {
-  const _GateNotice({required this.today});
+class GateNotice extends StatelessWidget {
+  const GateNotice({super.key, required this.today});
 
   final TodayAttendance today;
 
@@ -384,78 +277,11 @@ class _GateNotice extends StatelessWidget {
       if (!today.hasValidBankAccount) 'Банкны дансаа бүрэн оруулна уу',
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.warning.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        border: Border.all(color: AppTheme.warning.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.lock_outline, size: 18, color: AppTheme.warning),
-              SizedBox(width: 8),
-              Text(
-                'Ирц бүртгэл хаалттай',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.warning,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ...reasons.map(
-            (reason) => Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '• $reason',
-                style: const TextStyle(fontSize: 13, color: AppTheme.warning),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TodaySummary extends StatelessWidget {
-  const _TodaySummary({required this.today});
-
-  final TodayAttendance today;
-
-  @override
-  Widget build(BuildContext context) {
-    final record = today.attendance;
-
-    return SectionCard(
-      title: today.shift.overnight ? 'Энэ ээлжийн бүртгэл' : 'Өнөөдрийн бүртгэл',
-      trailing: record == null
-          ? null
-          : StatusChip(style: attendanceStyleOf(record.status), dense: true),
-      child: Column(
-        children: [
-          InfoRow(label: 'Ирсэн', value: formatTime(record?.checkInAt)),
-          const Divider(height: 1),
-          InfoRow(label: 'Явсан', value: formatTime(record?.checkOutAt)),
-          const Divider(height: 1),
-          InfoRow(
-            label: 'Ажилласан',
-            value: formatMinutes(record?.workedMinutes),
-          ),
-          if ((record?.lateMinutes ?? 0) > 0) ...[
-            const Divider(height: 1),
-            InfoRow(
-              label: 'Хоцорсон',
-              value: formatMinutes(record?.lateMinutes),
-            ),
-          ],
-        ],
-      ),
+    return NoticePanel(
+      tone: NoticeTone.warning,
+      icon: Icons.lock_outline_rounded,
+      title: 'Ирц бүртгэл хаалттай',
+      lines: reasons,
     );
   }
 }
@@ -473,20 +299,25 @@ class _RecentDays extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      title: 'Сүүлийн өдрүүд',
-      trailing: TextButton(onPressed: onSeeAll, child: const Text('Бүгд')),
-      child: records.isEmpty
-          ? const EmptyState(message: 'Бүртгэл байхгүй байна')
-          : Column(
-              children: [
-                for (final record in records)
-                  AttendanceRow(
-                    record: record,
-                    onCorrect: () => onCorrect(record),
-                  ),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: 'Сүүлийн өдрүүд',
+          trailing: TextButton(
+            onPressed: onSeeAll,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.only(left: 20),
             ),
+            child: const Text('Бүгд'),
+          ),
+        ),
+        if (records.isEmpty)
+          const EmptyState(message: 'Бүртгэл байхгүй байна')
+        else
+          for (final record in records)
+            AttendanceRow(record: record, onCorrect: () => onCorrect(record)),
+      ],
     );
   }
 }
@@ -501,59 +332,87 @@ class AttendanceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final incomplete = !record.isCheckedIn || !record.isCheckedOut;
+    // Fits "12/22" in tabular figures on one line at any text scale.
+    final dateWidth = MediaQuery.textScalerOf(context).scale(54);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTheme.border)),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 52,
+            width: dateWidth,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   formatDayLabel(record.workDate),
+                  maxLines: 1,
+                  softWrap: false,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                    fontSize: 16,
+                    height: 22 / 16,
+                    fontFeatures: AppTheme.tabular,
                   ),
                 ),
                 Text(
                   weekdayOf(record.workDate),
                   style: const TextStyle(
                     color: AppTheme.textMuted,
-                    fontSize: 11,
+                    fontSize: 14,
+                    height: 18 / 14,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${formatTime(record.checkInAt)} – ${formatTime(record.checkOutAt)}',
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 22 / 16,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: AppTheme.tabular,
+                  ),
                 ),
                 Text(
                   formatMinutes(record.workedMinutes),
                   style: const TextStyle(
                     color: AppTheme.textMuted,
-                    fontSize: 11,
+                    fontSize: 14,
+                    height: 18 / 14,
                   ),
                 ),
+                if (onCorrect != null && incomplete)
+                  TextButton.icon(
+                    onPressed: onCorrect,
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      alignment: AlignmentDirectional.centerStart,
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Цаг залруулах'),
+                  ),
               ],
             ),
           ),
-          StatusChip(style: attendanceStyleOf(record.status), dense: true),
-          if (onCorrect != null && incomplete)
-            IconButton(
-              tooltip: 'Цаг залруулах',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-              onPressed: onCorrect,
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: StatusChip(
+              style: attendanceStyleOf(record.status),
+              dense: true,
             ),
+          ),
         ],
       ),
     );
@@ -567,56 +426,60 @@ class _OfficeList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      title: 'Ирц бүртгэх байршил',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final office in offices)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 18,
-                    color: AppTheme.brand,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'Ирц бүртгэх байршил'),
+        const SizedBox(height: 10),
+        for (final office in offices)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 24,
+                  color: AppTheme.brand,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        office.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          height: 22 / 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (office.address.isNotEmpty)
                         Text(
-                          office.name,
+                          office.address,
                           style: const TextStyle(
+                            color: AppTheme.textMuted,
                             fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                            height: 20 / 14,
                           ),
                         ),
-                        if (office.address.isNotEmpty)
-                          Text(
-                            office.address,
-                            style: const TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                  Text(
-                    '${office.radiusMeters}м',
-                    style: const TextStyle(
-                      color: AppTheme.textMuted,
-                      fontSize: 12,
-                    ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${office.radiusMeters}м',
+                  semanticsLabel: '${office.radiusMeters} метрийн радиус',
+                  style: const TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

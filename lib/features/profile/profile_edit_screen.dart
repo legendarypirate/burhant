@@ -129,47 +129,57 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Мэдээлэл засах')),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (_error != null) ...[
-                ErrorNotice(message: _error!),
-                const SizedBox(height: 16),
-              ],
-
-              SectionCard(
-                title: 'Хувийн мэдээлэл',
-                child: Column(
-                  children: [
-                    TextFormField(
+      appBar: AppBar(title: const AppBarTitle('Мэдээлэл засах')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppTheme.gutter,
+            4,
+            AppTheme.gutter,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            SectionCard(
+              title: 'Хувийн мэдээлэл',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LabeledField(
+                    label: 'Овог',
+                    required: true,
+                    child: TextFormField(
                       controller: _lastName,
-                      decoration: const InputDecoration(labelText: 'Овог *'),
+                      style: const TextStyle(fontSize: 16),
                       validator: (value) => (value?.trim().isEmpty ?? true)
                           ? 'Овгоо оруулна уу'
                           : null,
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(height: 14),
+                  LabeledField(
+                    label: 'Нэр',
+                    required: true,
+                    child: TextFormField(
                       controller: _firstName,
-                      decoration: const InputDecoration(labelText: 'Нэр *'),
+                      style: const TextStyle(fontSize: 16),
                       validator: (value) => (value?.trim().isEmpty ?? true)
                           ? 'Нэрээ оруулна уу'
                           : null,
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(height: 14),
+                  LabeledField(
+                    label: 'Регистрийн дугаар',
+                    child: TextFormField(
                       controller: _registerNo,
                       textCapitalization: TextCapitalization.characters,
                       inputFormatters: [
                         LengthLimitingTextInputFormatter(10),
                         UpperCaseTextFormatter(),
                       ],
+                      style: const TextStyle(fontSize: 16),
                       decoration: const InputDecoration(
-                        labelText: 'Регистрийн дугаар',
                         hintText: 'АБ12345678',
                       ),
                       validator: (value) {
@@ -180,49 +190,43 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             : 'Регистр (2 кирилл үсэг + 8 тоо) буруу байна';
                       },
                     ),
-                    const SizedBox(height: 14),
-                    _GenderSelector(
+                  ),
+                  const SizedBox(height: 14),
+                  LabeledField(
+                    label: 'Хүйс',
+                    child: _GenderSelector(
                       value: _gender,
                       onChanged: (value) => setState(() => _gender = value),
                     ),
-                    const SizedBox(height: 14),
-                    ListTile(
-                      onTap: _pickBirthDate,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(
-                        Icons.cake_outlined,
-                        size: 20,
-                        color: AppTheme.brand,
-                      ),
-                      title: const Text(
-                        'Төрсөн өдөр',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      trailing: Text(
-                        _birthDate ?? 'Сонгох',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  PickerRow(
+                    label: 'Төрсөн өдөр',
+                    value: _birthDate ?? 'Сонгох',
+                    icon: Icons.cake_outlined,
+                    onTap: _pickBirthDate,
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 16),
 
-              SectionCard(
-                title: 'Холбоо барих',
-                child: Column(
-                  children: [
-                    TextFormField(
+            SectionCard(
+              title: 'Холбоо барих',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LabeledField(
+                    label: 'Утас',
+                    required: true,
+                    child: TextFormField(
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(8),
                       ],
-                      decoration: const InputDecoration(labelText: 'Утас *'),
+                      style: const TextStyle(fontSize: 16),
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.length != 8) {
@@ -231,11 +235,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(height: 14),
+                  LabeledField(
+                    label: 'И-мэйл',
+                    child: TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: 'И-мэйл'),
+                      style: const TextStyle(fontSize: 16),
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty) return null;
@@ -245,27 +252,39 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             : 'И-мэйл буруу байна';
                       },
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(height: 14),
+                  LabeledField(
+                    label: 'Гэрийн хаяг',
+                    child: TextFormField(
                       controller: _address,
                       maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Гэрийн хаяг',
-                      ),
+                      style: const TextStyle(fontSize: 16),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 16),
 
-              SectionCard(
-                title: 'Банкны мэдээлэл',
-                child: Column(
-                  children: [
-                    DropdownButtonFormField<String>(
+            SectionCard(
+              title: 'Банкны мэдээлэл',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LabeledField(
+                    label: 'Банк',
+                    child: DropdownButtonFormField<String>(
                       initialValue: _bankName.isEmpty ? null : _bankName,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Банк'),
+                      style: const TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 16,
+                        color: AppTheme.textPrimary,
+                      ),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusInput),
+                      dropdownColor: AppTheme.surface,
+                      decoration: const InputDecoration(hintText: 'Сонгох'),
                       items: [
                         for (final bank in _banks)
                           DropdownMenuItem(value: bank, child: Text(bank)),
@@ -273,16 +292,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       onChanged: (value) =>
                           setState(() => _bankName = value ?? ''),
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(height: 14),
+                  LabeledField(
+                    label: 'Дансны дугаар',
+                    child: TextFormField(
                       controller: _bankAccount,
                       keyboardType: TextInputType.number,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(10),
                       ],
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontFeatures: AppTheme.tabular,
+                      ),
                       decoration: const InputDecoration(
-                        labelText: 'Дансны дугаар',
                         helperText: '10 оронтой',
                       ),
                       validator: (value) {
@@ -293,26 +318,23 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             : 'Данс 10 оронтой байх ёстой';
                       },
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
+            ),
+            const SizedBox(height: 24),
 
-              FilledButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2.5,
-                        ),
-                      )
-                    : const Text('Хадгалах'),
-              ),
+            // Shown next to the button the user just pressed.
+            if (_error != null) ...[
+              ErrorNotice(message: _error!),
+              const SizedBox(height: 16),
             ],
-          ),
+            PrimaryButton(
+              label: 'Хадгалах',
+              loading: _saving,
+              onPressed: _save,
+            ),
+          ],
         ),
       ),
     );
@@ -329,29 +351,46 @@ class _GenderSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        for (final option in const [('male', 'Эрэгтэй'), ('female', 'Эмэгтэй')])
+        for (final (index, option) in const [
+          ('male', 'Эрэгтэй'),
+          ('female', 'Эмэгтэй'),
+        ].indexed) ...[
+          if (index > 0) const SizedBox(width: 10),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: OutlinedButton(
+            child: Semantics(
+              selected: value == option.$1,
+              inMutuallyExclusiveGroup: true,
+              child: OutlinedButton.icon(
                 onPressed: () => onChanged(option.$1),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46),
+                  minimumSize: const Size.fromHeight(AppTheme.inputHeight),
+                  foregroundColor: value == option.$1
+                      ? AppTheme.brand
+                      : AppTheme.textPrimary,
                   backgroundColor: value == option.$1
-                      ? AppTheme.brand.withValues(alpha: 0.08)
-                      : null,
+                      ? AppTheme.brandTint
+                      : AppTheme.surface,
                   side: BorderSide(
-                    color: value == option.$1 ? AppTheme.brand : AppTheme.border,
+                    color: value == option.$1
+                        ? AppTheme.brand
+                        : AppTheme.inputBorder,
+                    width: value == option.$1 ? 2 : 1.5,
                   ),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusInput),
                   ),
                 ),
-                child: Text(option.$2),
+                icon: Icon(
+                  value == option.$1
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  size: 20,
+                ),
+                label: Text(option.$2),
               ),
             ),
           ),
+        ],
       ],
     );
   }

@@ -90,56 +90,96 @@ class _NotesScreenState extends State<NotesScreen> {
   Widget build(BuildContext context) {
     final today = todayWorkDate();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Тэмдэглэл')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy ? null : _add,
-        backgroundColor: AppTheme.brand,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Нэмэх'),
+    return NotesView(
+      notes: _notes,
+      loading: _loading,
+      busy: _busy,
+      error: _error,
+      today: today,
+      onRefresh: _load,
+      onAdd: _add,
+      onToggle: (note) => _run(
+        () => HrRepository.instance.setNoteDone(note.id, isDone: !note.isDone),
+        'Шинэчлэхэд алдаа гарлаа',
       ),
+      onDelete: (note) => _run(
+        () => HrRepository.instance.deleteNote(note.id),
+        'Устгахад алдаа гарлаа',
+      ),
+    );
+  }
+}
+
+/// The Тэмдэглэл list itself. Purely presentational.
+class NotesView extends StatelessWidget {
+  const NotesView({
+    super.key,
+    required this.notes,
+    required this.loading,
+    required this.busy,
+    required this.error,
+    required this.today,
+    required this.onRefresh,
+    required this.onAdd,
+    required this.onToggle,
+    required this.onDelete,
+  });
+
+  final List<PersonalNote> notes;
+  final bool loading;
+  final bool busy;
+  final String? error;
+
+  /// "YYYY-MM-DD" used to flag overdue notes.
+  final String today;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onAdd;
+  final void Function(PersonalNote) onToggle;
+  final void Function(PersonalNote) onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const AppBarTitle('Тэмдэглэл')),
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: onRefresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.gutter,
+            4,
+            AppTheme.gutter,
+            24,
+          ),
           children: [
-            if (_loading)
+            if (loading)
               const LoadingView()
-            else if (_error != null)
-              ErrorNotice(message: _error!, onRetry: _load)
-            else if (_notes.isEmpty)
+            else if (error != null)
+              ErrorNotice(message: error!, onRetry: onRefresh)
+            else if (notes.isEmpty)
               const EmptyState(
                 message: 'Тэмдэглэл байхгүй байна',
                 icon: Icons.sticky_note_2_outlined,
               )
             else
-              for (final note in _notes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _NoteCard(
-                    note: note,
-                    overdue: !note.isDone &&
-                        note.dueDate != null &&
-                        note.dueDate!.compareTo(today) < 0,
-                    onToggle: _busy
-                        ? null
-                        : () => _run(
-                              () => HrRepository.instance.setNoteDone(
-                                note.id,
-                                isDone: !note.isDone,
-                              ),
-                              'Шинэчлэхэд алдаа гарлаа',
-                            ),
-                    onDelete: _busy
-                        ? null
-                        : () => _run(
-                              () => HrRepository.instance.deleteNote(note.id),
-                              'Устгахад алдаа гарлаа',
-                            ),
-                  ),
+              for (final note in notes)
+                _NoteCard(
+                  note: note,
+                  overdue: !note.isDone &&
+                      note.dueDate != null &&
+                      note.dueDate!.compareTo(today) < 0,
+                  onToggle: busy ? null : () => onToggle(note),
+                  onDelete: busy ? null : () => onDelete(note),
                 ),
           ],
+        ),
+      ),
+      bottomNavigationBar: BottomActionBar(
+        child: PrimaryButton(
+          label: 'Нэмэх',
+          icon: Icons.add_rounded,
+          loading: busy,
+          onPressed: onAdd,
         ),
       ),
     );
@@ -161,44 +201,49 @@ class _NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dueColor = overdue ? AppTheme.danger : AppTheme.textMuted;
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-      decoration: AppTheme.cardDecoration(),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppTheme.border)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           IconButton(
+            tooltip: note.isDone ? 'Дуусаагүй болгох' : 'Дууссан гэж тэмдэглэх',
             onPressed: onToggle,
             icon: Icon(
               note.isDone
-                  ? Icons.check_circle
+                  ? Icons.check_circle_rounded
                   : Icons.radio_button_unchecked,
               color: note.isDone ? AppTheme.success : AppTheme.textMuted,
             ),
           ),
+          const SizedBox(width: 4),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     note.title,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
+                      height: 22 / 16,
                       fontWeight: FontWeight.w600,
                       color: note.isDone ? AppTheme.textMuted : null,
-                      decoration: note.isDone
-                          ? TextDecoration.lineThrough
-                          : null,
+                      decoration:
+                          note.isDone ? TextDecoration.lineThrough : null,
                     ),
                   ),
                   if (note.body.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         note.body,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 15, height: 22 / 15),
                       ),
                     ),
                   if (note.dueDate != null)
@@ -207,22 +252,26 @@ class _NoteCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.schedule_outlined,
-                            size: 13,
-                            color: overdue
-                                ? AppTheme.danger
-                                : AppTheme.textMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
                             overdue
-                                ? '${note.dueDate} · хугацаа хэтэрсэн'
-                                : '${note.dueDate}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: overdue
-                                  ? AppTheme.danger
-                                  : AppTheme.textMuted,
+                                ? Icons.error_outline_rounded
+                                : Icons.schedule_outlined,
+                            size: 16,
+                            color: dueColor,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              overdue
+                                  ? '${note.dueDate} · хугацаа хэтэрсэн'
+                                  : '${note.dueDate}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: dueColor,
+                                fontWeight: overdue
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                fontFeatures: AppTheme.tabular,
+                              ),
                             ),
                           ),
                         ],
@@ -233,10 +282,10 @@ class _NoteCard extends StatelessWidget {
             ),
           ),
           IconButton(
+            tooltip: 'Устгах',
             onPressed: onDelete,
             icon: const Icon(
-              Icons.delete_outline,
-              size: 20,
+              Icons.delete_outline_rounded,
               color: AppTheme.danger,
             ),
           ),
@@ -293,10 +342,11 @@ class _NoteSheetState extends State<_NoteSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        left: AppTheme.gutter,
+        right: AppTheme.gutter,
+        bottom: MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.paddingOf(context).bottom +
+            16,
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -306,42 +356,39 @@ class _NoteSheetState extends State<_NoteSheet> {
             children: [
               const Text(
                 'Тэмдэглэл нэмэх',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _title,
-                decoration: const InputDecoration(labelText: 'Гарчиг *'),
-                validator: (value) => (value?.trim().isEmpty ?? true)
-                    ? 'Гарчиг бичнэ үү'
-                    : null,
+              LabeledField(
+                label: 'Гарчиг',
+                required: true,
+                child: TextFormField(
+                  controller: _title,
+                  style: const TextStyle(fontSize: 16),
+                  validator: (value) => (value?.trim().isEmpty ?? true)
+                      ? 'Гарчиг бичнэ үү'
+                      : null,
+                ),
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _body,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Тайлбар'),
+              const SizedBox(height: 14),
+              LabeledField(
+                label: 'Тайлбар',
+                child: TextFormField(
+                  controller: _body,
+                  maxLines: 3,
+                  style: const TextStyle(fontSize: 16),
+                ),
               ),
-              const SizedBox(height: 12),
-              ListTile(
+              const SizedBox(height: 8),
+              PickerRow(
+                label: 'Хугацаа',
+                value: _dueDate ?? 'Сонгох',
+                icon: Icons.event_outlined,
                 onTap: _pickDueDate,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.event_outlined,
-                  size: 20,
-                  color: AppTheme.brand,
-                ),
-                title: const Text('Хугацаа', style: TextStyle(fontSize: 14)),
-                trailing: Text(
-                  _dueDate ?? 'Сонгох',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
               const SizedBox(height: 12),
-              FilledButton(
+              PrimaryButton(
+                label: 'Хадгалах',
                 onPressed: () {
                   if (!(_formKey.currentState?.validate() ?? false)) return;
                   Navigator.of(context).pop(
@@ -354,7 +401,6 @@ class _NoteSheetState extends State<_NoteSheet> {
                     ),
                   );
                 },
-                child: const Text('Хадгалах'),
               ),
             ],
           ),
@@ -362,4 +408,13 @@ class _NoteSheetState extends State<_NoteSheet> {
       ),
     );
   }
+}
+
+/// The "Тэмдэглэл нэмэх" sheet, for previews. The screen opens the same
+/// sheet itself.
+class NoteSheet extends StatelessWidget {
+  const NoteSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _NoteSheet();
 }

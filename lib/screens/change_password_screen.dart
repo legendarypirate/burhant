@@ -80,106 +80,102 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Нууц үг солих'),
+        title: const AppBarTitle('Нууц үг солих'),
         automaticallyImplyLeading: !widget.forced,
+        // Without a back arrow the title lines up with the page gutter.
+        titleSpacing: widget.forced ? AppTheme.gutter : null,
         actions: [
           if (widget.forced)
-            TextButton(
-              onPressed: _submitting ? null : _signOut,
-              child: const Text('Гарах'),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                onPressed: _submitting ? null : _signOut,
+                style: TextButton.styleFrom(foregroundColor: AppTheme.danger),
+                icon: const Icon(Icons.logout_rounded, size: 20),
+                label: const Text('Гарах'),
+              ),
             ),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.forced)
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.warning.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'Аюулгүй байдлын үүднээс анхны нууц үгээ солино уу.',
-                      style: TextStyle(fontSize: 13, color: AppTheme.warning),
-                    ),
-                  ),
-
-                if (_error != null) ...[
-                  ErrorNotice(message: _error!),
-                  const SizedBox(height: 16),
-                ],
-
-                SectionCard(
-                  child: Column(
-                    children: [
-                      TextFormField(
-                        controller: _currentController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Одоогийн нууц үг',
-                        ),
-                        validator: (value) => (value ?? '').isEmpty
-                            ? 'Одоогийн нууц үгээ оруулна уу'
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _newController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Шинэ нууц үг',
-                          helperText: 'Доод тал нь 6 тэмдэгт',
-                        ),
-                        validator: (value) {
-                          final text = value ?? '';
-                          if (text.length < 6) {
-                            return 'Доод тал нь 6 тэмдэгт байх ёстой';
-                          }
-                          if (text == _currentController.text) {
-                            return 'Одоогийн нууц үгээс өөр байх ёстой';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _confirmController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Шинэ нууц үг давтах',
-                        ),
-                        validator: (value) => value != _newController.text
-                            ? 'Нууц үг таарахгүй байна'
-                            : null,
-                      ),
-                    ],
-                  ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppTheme.gutter,
+          4,
+          AppTheme.gutter,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.forced) ...[
+                const NoticePanel(
+                  tone: NoticeTone.warning,
+                  icon: Icons.lock_reset_rounded,
+                  lines: ['Аюулгүй байдлын үүднээс анхны нууц үгээ солино уу.'],
                 ),
-                const SizedBox(height: 24),
-
-                FilledButton(
-                  onPressed: _submitting ? null : _submit,
-                  child: _submitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : const Text('Хадгалах'),
-                ),
+                const SizedBox(height: 20),
               ],
-            ),
+
+              LabeledField(
+                label: 'Одоогийн нууц үг',
+                child: TextFormField(
+                  controller: _currentController,
+                  obscureText: true,
+                  style: const TextStyle(fontSize: 17),
+                  validator: (value) => (value ?? '').isEmpty
+                      ? 'Одоогийн нууц үгээ оруулна уу'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 16),
+              LabeledField(
+                label: 'Шинэ нууц үг',
+                child: TextFormField(
+                  controller: _newController,
+                  obscureText: true,
+                  style: const TextStyle(fontSize: 17),
+                  decoration: const InputDecoration(
+                    helperText: 'Доод тал нь 6 тэмдэгт',
+                  ),
+                  validator: (value) {
+                    final text = value ?? '';
+                    if (text.length < 6) {
+                      return 'Доод тал нь 6 тэмдэгт байх ёстой';
+                    }
+                    if (text == _currentController.text) {
+                      return 'Одоогийн нууц үгээс өөр байх ёстой';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              LabeledField(
+                label: 'Шинэ нууц үг давтах',
+                child: TextFormField(
+                  controller: _confirmController,
+                  obscureText: true,
+                  style: const TextStyle(fontSize: 17),
+                  validator: (value) => value != _newController.text
+                      ? 'Нууц үг таарахгүй байна'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Shown next to the button the user just pressed.
+              if (_error != null) ...[
+                ErrorNotice(message: _error!),
+                const SizedBox(height: 16),
+              ],
+              PrimaryButton(
+                label: 'Хадгалах',
+                loading: _submitting,
+                onPressed: _submit,
+              ),
+            ],
           ),
         ),
       ),
