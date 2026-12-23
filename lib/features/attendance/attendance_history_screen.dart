@@ -70,24 +70,66 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isCurrentMonth = _month == currentMonth();
+    return AttendanceHistoryView(
+      month: _month,
+      records: _records,
+      loading: _loading,
+      error: _error,
+      onRefresh: _load,
+      onShift: _shift,
+      onCorrect: (record) async {
+        final created = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => CorrectionFormScreen(record: record),
+          ),
+        );
+        if (created == true) _load();
+      },
+    );
+  }
+}
 
-    final workedMinutes = _records.fold<int>(
+/// Ирцийн түүх itself: month switcher, totals and days. Presentational.
+class AttendanceHistoryView extends StatelessWidget {
+  const AttendanceHistoryView({
+    super.key,
+    required this.month,
+    required this.records,
+    required this.loading,
+    required this.error,
+    required this.onRefresh,
+    required this.onShift,
+    required this.onCorrect,
+  });
+
+  final String month;
+  final List<AttendanceRecord> records;
+  final bool loading;
+  final String? error;
+  final Future<void> Function() onRefresh;
+  final void Function(int delta) onShift;
+  final void Function(AttendanceRecord) onCorrect;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCurrentMonth = month == currentMonth();
+
+    final workedMinutes = records.fold<int>(
       0,
       (sum, record) => sum + (record.workedMinutes ?? 0),
     );
-    final lateMinutes = _records.fold<int>(
+    final lateMinutes = records.fold<int>(
       0,
       (sum, record) => sum + (record.lateMinutes ?? 0),
     );
-    final presentDays = _records
+    final presentDays = records
         .where((record) => record.status == 'present' || record.status == 'late')
         .length;
 
     return Scaffold(
       appBar: AppBar(title: const AppBarTitle('Ирцийн түүх')),
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: onRefresh,
         child: ListView(
           padding: EdgeInsets.fromLTRB(
             AppTheme.gutter,
@@ -101,11 +143,11 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                 IconButton(
                   tooltip: 'Өмнөх сар',
                   icon: const Icon(Icons.chevron_left_rounded),
-                  onPressed: () => _shift(-1),
+                  onPressed: () => onShift(-1),
                 ),
                 Expanded(
                   child: Text(
-                    monthLabel(_month),
+                    monthLabel(month),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 18,
@@ -116,7 +158,7 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
                 IconButton(
                   tooltip: 'Дараах сар',
                   icon: const Icon(Icons.chevron_right_rounded),
-                  onPressed: isCurrentMonth ? null : () => _shift(1),
+                  onPressed: isCurrentMonth ? null : () => onShift(1),
                 ),
               ],
             ),
@@ -154,29 +196,22 @@ class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
             ),
             const SizedBox(height: 26),
 
-            if (_loading)
+            if (loading)
               const LoadingView()
-            else if (_error != null)
-              ErrorNotice(message: _error!, onRetry: _load)
+            else if (error != null)
+              ErrorNotice(message: error!, onRetry: onRefresh)
             else ...[
               const SectionHeader(title: 'Өдрүүд'),
-              if (_records.isEmpty)
+              if (records.isEmpty)
                 const EmptyState(
                   message: 'Энэ сард бүртгэл байхгүй байна',
                   icon: Icons.event_busy_outlined,
                 )
               else
-                for (final record in _records)
+                for (final record in records)
                   AttendanceRow(
                     record: record,
-                    onCorrect: () async {
-                      final created = await Navigator.of(context).push<bool>(
-                        MaterialPageRoute(
-                          builder: (_) => CorrectionFormScreen(record: record),
-                        ),
-                      );
-                      if (created == true) _load();
-                    },
+                    onCorrect: () => onCorrect(record),
                   ),
             ],
           ],

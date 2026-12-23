@@ -111,24 +111,7 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Гарах'),
-        content: const Text('Системээс гарахдаа итгэлтэй байна уу?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Болих'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.danger),
-            child: const Text('Гарах'),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await showSignOutDialog(context);
     if (confirmed != true) return;
 
     await ApiClient.instance.logout();
@@ -177,6 +160,30 @@ class _ProfileTabState extends State<ProfileTab> {
       onSignOut: _signOut,
     );
   }
+}
+
+/// "Системээс гарахдаа итгэлтэй байна уу?" — true when Гарах was chosen.
+Future<bool?> showSignOutDialog(BuildContext context) {
+  return showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      icon: const Icon(Icons.logout_rounded, color: AppTheme.danger),
+      title: const Text('Гарах'),
+      content: const Text('Системээс гарахдаа итгэлтэй байна уу?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          style: TextButton.styleFrom(foregroundColor: AppTheme.textPrimary),
+          child: const Text('Болих'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: TextButton.styleFrom(foregroundColor: AppTheme.danger),
+          child: const Text('Гарах'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The Профайл screen itself. Purely presentational.

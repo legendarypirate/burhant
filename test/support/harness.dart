@@ -59,6 +59,7 @@ Future<void> pumpScreen(
     RepaintBoundary(
       key: _boundaryKey,
       child: MaterialApp(
+        key: UniqueKey(),
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         builder: (context, app) => MediaQuery(
@@ -123,11 +124,19 @@ void expectClearOfSystemBars(WidgetTester tester) {
   }
 }
 
-/// Scrolls the first scroll view to its end and fails if its last content
-/// is still under the home indicator: the inset must be in the padding.
+/// Scrolls every vertical scroll view on screen to its end and fails if its
+/// last content is still under the home indicator: the inset must be in the
+/// padding.
 Future<void> expectScrollEndClearsHomeBar(WidgetTester tester) async {
-  final state = tester.state<ScrollableState>(find.byType(Scrollable).first);
-  state.position.jumpTo(state.position.maxScrollExtent);
+  final vertical = find.byWidgetPredicate(
+    (widget) =>
+        widget is Scrollable &&
+        axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
+  );
+  for (final element in vertical.evaluate().toList()) {
+    final position = (element as StatefulElement).state as ScrollableState;
+    position.position.jumpTo(position.position.maxScrollExtent);
+  }
   await tester.pump();
 
   final height = tester.view.physicalSize.height / tester.view.devicePixelRatio;
